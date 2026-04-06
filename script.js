@@ -110,7 +110,7 @@ function updateSolid(x, y, i, maxLife) {
 
 function updateFire(x, y, i) {
     if (o2Enabled) {
-        oxygen[i] -= 2;
+        oxygen[i] -= 0.5;
         if (oxygen[i] <= 0) { grid[i] = E.SMOKE; return; }
     }
     
