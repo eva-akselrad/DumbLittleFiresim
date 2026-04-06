@@ -107,6 +107,19 @@ function updateLiquid(x, y, i) {
 }
 
 function updateGas(x, y, i, riseProb) {
+    // Smoke dissipation
+    if (grid[i] === E.SMOKE) {
+        if (y === 0 || Math.random() < 0.01) { grid[i] = E.AIR; return; }
+        // Dissipate faster near walls
+        let dx = Math.floor(Math.random()*3)-1;
+        let dy = Math.floor(Math.random()*3)-1;
+        if (nx(x+dx) && ny(y+dy)) {
+            if (grid[(y+dy)*width + (x+dx)] === E.WALL && Math.random() < 0.2) {
+                grid[i] = E.AIR; return;
+            }
+        }
+    }
+
     if (Math.random() > riseProb) {
         let dx = Math.floor(Math.random()*3)-1;
         let dy = Math.floor(Math.random()*3)-1;
@@ -117,31 +130,48 @@ function updateGas(x, y, i, riseProb) {
 function updateSolid(x, y, i, maxLife) {
     // Glow/Burn Logic
     if (life[i] < maxLife) {
-        life[i] -= 0.5;
-        if (o2Enabled && oxygen[i] < 10) return; // Smothered
-        if (Math.random() < 0.05) spawnFire(x, y);
+        life[i] -= 1.0; // Faster burn once ignited
+        if (o2Enabled && oxygen[i] < 5) return; // Smothered (lower threshold)
+        if (Math.random() < 0.2) spawnFire(x, y); // More aggressive fire spawning
         if (life[i] <= 0) grid[i] = E.FIRE;
     }
 }
 
 function updateFire(x, y, i) {
     if (o2Enabled) {
-        oxygen[i] -= 0.5;
+        oxygen[i] -= 0.3; // Slower consumption to allow bigger fires
         if (oxygen[i] <= 0) { grid[i] = E.SMOKE; return; }
     }
     
-    life[i] -= (Math.random()*5 + 2);
+    life[i] -= (Math.random()*3 + 1); // Stay alive longer
     if (life[i] <= 0) { grid[i] = E.SMOKE; return; }
     
-    // Spread
-    let dx = Math.floor(Math.random()*3)-1;
-    let dy = Math.floor(Math.random()*3)-1;
-    let ni = (y+dy)*width + (x+dx);
-    if (nx(x+dx) && ny(y+dy)) {
-        let t = grid[ni];
-        if (t === E.WOOD || t === E.COAL) life[ni] -= 10;
-        if (t === E.GAS) { grid[ni] = E.FIRE; life[ni] = 40; } // Ignite gas directly
-        if (t === E.AIR) move(x,y, x+dx, y+dy);
+    // Convection (prioritize moving up)
+    if (Math.random() < 0.3) {
+        let dx = Math.floor(Math.random()*3)-1;
+        if (move(x, y, x + dx, y - 1)) return;
+    }
+
+    // Spread & Heating Radius
+    for(let ox=-1; ox<=1; ox++) {
+        for(let oy=-1; oy<=1; oy++) {
+            if (ox === 0 && oy === 0) continue;
+            let tx = x+ox, ty = y+oy;
+            if (nx(tx) && ny(ty)) {
+                let ni = ty*width + tx;
+                let t = grid[ni];
+                if (t === E.WOOD || t === E.COAL) {
+                    life[ni] -= 15; // Heat up solids faster
+                }
+                if (t === E.GAS && Math.random() < 0.5) { 
+                    grid[ni] = E.FIRE; life[ni] = 60; 
+                }
+                if (t === E.AIR && Math.random() < 0.1) {
+                    // Fire "volume" - tiny chance to spawn fire in air
+                    grid[ni] = E.FIRE; life[ni] = 20;
+                }
+            }
+        }
     }
 }
 
