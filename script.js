@@ -45,11 +45,27 @@ function set(x, y, type) {
 function update() {
     frame++;
     
-    // Process Oxygen Diffusion (Slow, every 3rd frame)
-    if (o2Enabled && frame % 3 === 0) {
+    // Process Oxygen Diffusion (Every 2nd frame)
+    if (o2Enabled && frame % 2 === 0) {
+        // Use a temporary array for diffusion to avoid directional bias in a single pass
+        // For efficiency in a JS sim, we'll just do a quick neighbor average
         for (let i = 0; i < grid.length; i++) {
             if (grid[i] === E.WALL) { oxygen[i] = 0; continue; }
-            if (oxygen[i] < 99) oxygen[i] += 0.5; // Re-oxygenate from background slightly
+            
+            // Background re-oxygenation from AIR
+            if (grid[i] === E.AIR) {
+                oxygen[i] = Math.min(100, oxygen[i] + 2);
+            }
+
+            // Simple diffusion: pull from neighbors
+            let x = i % width;
+            let y = Math.floor(i / width);
+            
+            // Check 4 neighbors
+            if (x > 0) oxygen[i] += (oxygen[i-1] - oxygen[i]) * 0.1;
+            if (x < width - 1) oxygen[i] += (oxygen[i+1] - oxygen[i]) * 0.1;
+            if (y > 0) oxygen[i] += (oxygen[i-width] - oxygen[i]) * 0.1;
+            if (y < height - 1) oxygen[i] += (oxygen[i+width] - oxygen[i]) * 0.1;
         }
     }
 
