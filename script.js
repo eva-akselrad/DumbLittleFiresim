@@ -191,22 +191,30 @@ const getMouse = e => {
     const r = canvas.getBoundingClientRect();
     return { x: Math.floor((e.clientX - r.left) * (width/r.width)), y: Math.floor((e.clientY - r.top) * (height/r.height)) };
 };
-canvas.onmousedown = () => isDrawing = true;
-window.onmouseup = () => isDrawing = false;
-window.onmousemove = e => {
-    if (!isDrawing) return;
+
+function paint(e) {
     let m = getMouse(e);
     for(let i=-brushSize; i<=brushSize; i++) {
         for(let j=-brushSize; j<=brushSize; j++) {
             if (i*i+j*j < brushSize*brushSize) {
                 let tx = m.x+i, ty = m.y+j;
                 if (nx(tx) && ny(ty)) {
-                    grid[ty*width+tx] = currentType;
-                    life[ty*width+tx] = currentType === E.WOOD ? 400 : (currentType === E.COAL ? 1000 : 100);
+                    let idx = ty*width+tx;
+                    // Only override if drawing AIR (erase) or if target is AIR
+                    if (currentType === E.AIR || grid[idx] === E.AIR) {
+                        grid[idx] = currentType;
+                        life[idx] = currentType === E.WOOD ? 400 : (currentType === E.COAL ? 1000 : 100);
+                    }
                 }
             }
         }
     }
+}
+
+canvas.onmousedown = (e) => { isDrawing = true; paint(e); };
+window.onmouseup = () => isDrawing = false;
+window.onmousemove = e => {
+    if (isDrawing) paint(e);
 };
 
 document.querySelectorAll('.tool-btn[data-type]').forEach(b => b.onclick = () => {
