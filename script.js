@@ -47,24 +47,23 @@ function update() {
     
     // Process Oxygen Diffusion (Every 2nd frame)
     if (o2Enabled && frame % 2 === 0) {
-        // Use a temporary array for diffusion to avoid directional bias in a single pass
-        // For efficiency in a JS sim, we'll just do a quick neighbor average
         for (let i = 0; i < grid.length; i++) {
             if (grid[i] === E.WALL) { oxygen[i] = 0; continue; }
             
-            // Background re-oxygenation from AIR
-            if (grid[i] === E.AIR) {
-                oxygen[i] = Math.min(100, oxygen[i] + 2);
+            let x = i % width;
+            let y = Math.floor(i / width);
+
+            // "Outside" sources (Sky and side edges)
+            if (y === 0 || x === 0 || x === width - 1) {
+                oxygen[i] = 100;
+                continue;
             }
 
             // Simple diffusion: pull from neighbors
-            let x = i % width;
-            let y = Math.floor(i / width);
-            
-            // Check 4 neighbors
-            if (x > 0) oxygen[i] += (oxygen[i-1] - oxygen[i]) * 0.1;
-            if (x < width - 1) oxygen[i] += (oxygen[i+1] - oxygen[i]) * 0.1;
-            if (y > 0) oxygen[i] += (oxygen[i-width] - oxygen[i]) * 0.1;
+            // We use a slightly higher coefficient (0.15) to help it reach the bottom
+            if (x > 0) oxygen[i] += (oxygen[i-1] - oxygen[i]) * 0.15;
+            if (x < width - 1) oxygen[i] += (oxygen[i+1] - oxygen[i]) * 0.15;
+            if (y > 0) oxygen[i] += (oxygen[i-width] - oxygen[i]) * 0.1; // Slower vertical diffusion
             if (y < height - 1) oxygen[i] += (oxygen[i+width] - oxygen[i]) * 0.1;
         }
     }
