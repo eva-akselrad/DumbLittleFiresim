@@ -137,6 +137,41 @@ function updateSolid(x, y, i, maxLife) {
     }
 }
 
+function updateLava(x, y, i) {
+    // Movement: Slow liquid
+    if (Math.random() < 0.8) {
+        if (move(x, y, x, y+1)) return;
+        let d = Math.random() < 0.5 ? 1 : -1;
+        if (move(x, y, x+d, y+1)) return;
+        if (Math.random() < 0.2) { // Viscous sideways flow
+            if (move(x, y, x+d, y)) return;
+            if (move(x, y, x-d, y)) return;
+        }
+    }
+
+    // Extreme Heat Radius
+    for(let ox=-2; ox<=2; ox++) {
+        for(let oy=-2; oy<=2; oy++) {
+            if (ox === 0 && oy === 0) continue;
+            let tx = x+ox, ty = y+oy;
+            if (nx(tx) && ny(ty)) {
+                let ni = ty*width + tx;
+                let t = grid[ni];
+                // Burn solids
+                if (t === E.WOOD || t === E.COAL) life[ni] -= 50;
+                if (t === E.GAS) { grid[ni] = E.FIRE; life[ni] = 100; }
+                
+                // Interaction with WATER: Turn to WALL (Stone)
+                if (t === E.WATER) {
+                    grid[ni] = E.SMOKE; // Water turns to steam
+                    grid[i] = E.WALL;   // Lava cools to stone
+                    return;
+                }
+            }
+        }
+    }
+}
+
 function updateFire(x, y, i) {
     if (o2Enabled) {
         oxygen[i] -= 0.3; // Slower consumption to allow bigger fires
