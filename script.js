@@ -130,9 +130,9 @@ function updateGas(x, y, i, riseProb) {
 function updateSolid(x, y, i, maxLife) {
     // Glow/Burn Logic
     if (life[i] < maxLife) {
-        life[i] -= 1.0; // Faster burn once ignited
-        if (o2Enabled && oxygen[i] < 5) return; // Smothered (lower threshold)
-        if (Math.random() < 0.2) spawnFire(x, y); // More aggressive fire spawning
+        life[i] -= 0.8; // Slightly slower burn
+        if (o2Enabled && oxygen[i] < 5) return; // Smothered
+        if (Math.random() < 0.1) spawnFire(x, y); // Less aggressive fire spawning
         if (life[i] <= 0) grid[i] = E.FIRE;
     }
 }
@@ -158,7 +158,7 @@ function updateLava(x, y, i) {
                 let ni = ty*width + tx;
                 let t = grid[ni];
                 // Burn solids
-                if (t === E.WOOD || t === E.COAL) life[ni] -= 50;
+                if (t === E.WOOD || t === E.COAL) life[ni] -= 30; // Slightly less heat
                 if (t === E.GAS) { grid[ni] = E.FIRE; life[ni] = 100; }
                 
                 // Interaction with WATER: Turn to WALL (Stone)
@@ -174,11 +174,11 @@ function updateLava(x, y, i) {
 
 function updateFire(x, y, i) {
     if (o2Enabled) {
-        oxygen[i] -= 0.3; // Slower consumption to allow bigger fires
+        oxygen[i] -= 0.5; // Balanced consumption
         if (oxygen[i] <= 0) { grid[i] = E.SMOKE; return; }
     }
     
-    life[i] -= (Math.random()*3 + 1); // Stay alive longer
+    life[i] -= (Math.random()*5 + 2); // Die out faster (reverted toward original)
     if (life[i] <= 0) { grid[i] = E.SMOKE; return; }
     
     // Convection (prioritize moving up)
@@ -196,14 +196,10 @@ function updateFire(x, y, i) {
                 let ni = ty*width + tx;
                 let t = grid[ni];
                 if (t === E.WOOD || t === E.COAL) {
-                    life[ni] -= 15; // Heat up solids faster
+                    life[ni] -= 8; // Heat up solids at balanced speed
                 }
                 if (t === E.GAS && Math.random() < 0.5) { 
                     grid[ni] = E.FIRE; life[ni] = 60; 
-                }
-                if (t === E.AIR && Math.random() < 0.1) {
-                    // Fire "volume" - tiny chance to spawn fire in air
-                    grid[ni] = E.FIRE; life[ni] = 20;
                 }
             }
         }
