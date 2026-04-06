@@ -179,7 +179,9 @@ function render() {
             case E.SMOKE: 
                 let s = 40 + (o2Enabled ? oxygen[i]*0.5 : 0);
                 d[idx]=s; d[idx+1]=s; d[idx+2]=s; break;
-            case E.GAS: d[idx]=100; d[idx+1]=255; d[idx+2]=100; d[idx+3]=100; break;
+            case E.GAS: 
+                let g = 80 + (Math.sin(frame*0.1 + i*0.5) * 20);
+                d[idx]=g*0.8; d[idx+1]=g; d[idx+2]=g*0.4; break;
         }
     }
     ctx.putImageData(imageData, 0, 0);
