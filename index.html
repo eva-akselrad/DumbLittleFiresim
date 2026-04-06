@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Thermodynamics Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="flex flex-col h-screen">
+
+    <div id="canvas-container">
+        <canvas id="simCanvas" class="glow"></canvas>
+        <div id="stats" class="absolute top-4 left-4 bg-black/80 p-2 rounded border border-white/10 text-[10px] font-mono leading-tight">
+            FPS: 0<br>O2 SYSTEM: <span id="o2Status">OFF</span>
+        </div>
+    </div>
+
+    <div class="panel h-[120px] flex flex-col gap-3">
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <button class="tool-btn active" data-type="2"><div class="dot" style="background:#E6C864"></div>Sand</button>
+            <button class="tool-btn" data-type="3"><div class="dot" style="background:#2864DC"></div>Water</button>
+            <button class="tool-btn" data-type="1"><div class="dot" style="background:#666"></div>Wall</button>
+            <button class="tool-btn" data-type="4"><div class="dot" style="background:#643C1E"></div>Wood</button>
+            <button class="tool-btn" data-type="5"><div class="dot" style="background:#444"></div>Coal</button>
+            <button class="tool-btn" data-type="6"><div class="dot" style="background:#FF6400"></div>Fire</button>
+            <button class="tool-btn" data-type="9"><div class="dot" style="background:#64FF64"></div>Gas</button>
+            <button class="tool-btn" data-type="12"><div class="dot" style="background:#FF3200"></div>Lava</button>
+            <button class="tool-btn" data-type="0">Erase</button>
+            <div class="w-px h-6 bg-white/10 mx-2"></div>
+            <button onclick="loadPreset('backdraft')" class="tool-btn bg-orange-900/20">Demo: Backdraft</button>
+            <button onclick="loadPreset('gasLeak')" class="tool-btn bg-green-900/20">Demo: Gas Chamber</button>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <div class="flex items-center gap-3">
+                <span class="text-[10px] uppercase font-bold text-gray-500">Brush</span>
+                <input type="range" id="brushSize" min="1" max="25" value="6">
+                <span class="text-[10px] uppercase font-bold text-gray-500">Speed</span>
+                <input type="range" id="simSpeed" min="10" max="100" value="50">
+            </div>
+            
+            <div class="h-8 w-px bg-white/10"></div>
+            
+            <div class="flex items-center gap-4">
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                    <input type="checkbox" id="o2Toggle"> Simulate Oxygen
+                </label>
+                <button id="pauseBtn" class="bg-white text-black px-4 py-1 rounded text-xs font-bold uppercase">Pause</button>
+                <button onclick="grid.fill(0); life.fill(0);" class="bg-red-600/20 text-red-500 border border-red-600/30 px-4 py-1 rounded text-xs">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
