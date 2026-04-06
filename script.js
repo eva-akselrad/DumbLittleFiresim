@@ -9,15 +9,29 @@ const E = { AIR: 0, WALL: 1, SAND: 2, WATER: 3, WOOD: 4, COAL: 5, FIRE: 6, SMOKE
 const grid = new Uint8Array(width * height);
 const life = new Float32Array(width * height); // Used for health/heat
 const updated = new Uint32Array(width * height);
-const oxygen = new Float32Array(width * height).fill(100);
+let oxygen = new Float32Array(width * height).fill(100);
+let nextOxygen = new Float32Array(width * height).fill(100);
 const imageData = ctx.createImageData(width, height);
 
 let frame = 0;
 let isPaused = false;
 let o2Enabled = false;
+let showO2Debug = false;
 let currentType = 2;
 let brushSize = 6;
 let speed = 50;
+
+// Expose globals for debug/Gemini usage
+window.sim = {
+    grid, life, oxygen, width, height, E,
+    set: (x, y, type) => {
+        if (x<0 || x>=width || y<0 || y>=height) return;
+        let idx = y*width+x;
+        grid[idx] = type;
+        life[idx] = type === E.WOOD ? 400 : (type === E.COAL ? 1000 : 100);
+    },
+    toggleO2Debug: () => showO2Debug = !showO2Debug
+};
 
 // Presets
 function loadPreset(name) {
@@ -45,27 +59,43 @@ function set(x, y, type) {
 function update() {
     frame++;
     
-    // Process Oxygen Diffusion (Every 2nd frame)
-    if (o2Enabled && frame % 2 === 0) {
+    // Process Oxygen Diffusion (Every frame for maximum stability/speed)
+    if (o2Enabled) {
         for (let i = 0; i < grid.length; i++) {
-            if (grid[i] === E.WALL) { oxygen[i] = 0; continue; }
+            if (grid[i] === E.WALL) { nextOxygen[i] = 0; continue; }
             
             let x = i % width;
             let y = Math.floor(i / width);
 
-            // "Outside" sources (Sky and side edges)
+            // Infinite Sources (Sky and side edges)
             if (y === 0 || x === 0 || x === width - 1) {
-                oxygen[i] = 100;
+                nextOxygen[i] = 100;
                 continue;
             }
 
-            // Simple diffusion: pull from neighbors
-            // We use a slightly higher coefficient (0.15) to help it reach the bottom
-            if (x > 0) oxygen[i] += (oxygen[i-1] - oxygen[i]) * 0.15;
-            if (x < width - 1) oxygen[i] += (oxygen[i+1] - oxygen[i]) * 0.15;
-            if (y > 0) oxygen[i] += (oxygen[i-width] - oxygen[i]) * 0.1; // Slower vertical diffusion
-            if (y < height - 1) oxygen[i] += (oxygen[i+width] - oxygen[i]) * 0.1;
+            // Laplacian Diffusion: Next = Current + k * (Neighbors_Avg - Current)
+            // k = 0.2 is very stable and fast
+            let sum = 0;
+            let count = 0;
+            
+            // 4-point neighborhood
+            if (x > 0) { sum += oxygen[i-1]; count++; }
+            if (x < width - 1) { sum += oxygen[i+1]; count++; }
+            if (y > 0) { sum += oxygen[i-width]; count++; }
+            if (y < height - 1) { sum += oxygen[i+width]; count++; }
+
+            let avg = sum / count;
+            nextOxygen[i] = oxygen[i] + (avg - oxygen[i]) * 0.2;
+            
+            // Clamp to avoid float precision issues
+            if (nextOxygen[i] < 0.01) nextOxygen[i] = 0;
         }
+        // Swap buffers
+        let temp = oxygen;
+        oxygen = nextOxygen;
+        nextOxygen = temp;
+        // Keep window reference updated
+        window.sim.oxygen = oxygen;
     }
 
     for (let y = height - 1; y >= 0; y--) {
@@ -173,7 +203,7 @@ function updateLava(x, y, i) {
 
 function updateFire(x, y, i) {
     if (o2Enabled) {
-        oxygen[i] -= 0.5; // Balanced consumption
+        oxygen[i] -= 2.0; // Stronger consumption for better smothering feel
         if (oxygen[i] <= 0) { grid[i] = E.SMOKE; return; }
     }
     
@@ -236,7 +266,16 @@ function render() {
         d[idx+3] = 255;
         
         switch(t) {
-            case E.AIR: d[idx]=0; d[idx+1]=0; d[idx+2]=0; break;
+            case E.AIR: 
+                if (showO2Debug) {
+                    let o2 = oxygen[i];
+                    d[idx] = 0;
+                    d[idx+1] = 0;
+                    d[idx+2] = Math.floor(o2 * 2.55);
+                } else {
+                    d[idx]=0; d[idx+1]=0; d[idx+2]=0;
+                }
+                break;
             case E.WALL: d[idx]=80; d[idx+1]=80; d[idx+2]=80; break;
             case E.SAND: d[idx]=230; d[idx+1]=200; d[idx+2]=100; break;
             case E.WATER: d[idx]=40; d[idx+1]=100; d[idx+2]=220; break;
@@ -303,6 +342,9 @@ document.querySelectorAll('.tool-btn[data-type]').forEach(b => b.onclick = () =>
 document.getElementById('o2Toggle').onchange = e => {
     o2Enabled = e.target.checked;
     document.getElementById('o2Status').innerText = o2Enabled ? "ON" : "OFF";
+};
+document.getElementById('o2DebugToggle').onchange = e => {
+    showO2Debug = e.target.checked;
 };
 document.getElementById('simSpeed').oninput = e => speed = e.target.value;
 document.getElementById('brushSize').oninput = e => brushSize = e.target.value;

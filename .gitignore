@@ -9,3 +9,6 @@ Thumbs.db
 .cache/
 dist/
 node_modules/
+
+# Debug Tools
+debug/
