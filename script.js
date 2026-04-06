@@ -124,26 +124,8 @@ function updateFire(x, y, i) {
     if (nx(x+dx) && ny(y+dy)) {
         let t = grid[ni];
         if (t === E.WOOD || t === E.COAL) life[ni] -= 10;
-        if (t === E.GAS) explode(x+dx, y+dy, 8); // HUGE explosion
+        if (t === E.GAS) { grid[ni] = E.FIRE; life[ni] = 40; } // Ignite gas directly
         if (t === E.AIR) move(x,y, x+dx, y+dy);
-    }
-}
-
-function explode(cx, cy, r) {
-    for(let i=-r; i<=r; i++) {
-        for(let j=-r; j<=r; j++) {
-            if (i*i+j*j < r*r) {
-                let tx = cx+i, ty = cy+j;
-                if (nx(tx) && ny(ty)) {
-                    let ti = ty*width+tx;
-                    if (grid[ti] !== E.WALL) {
-                        grid[ti] = E.FIRE;
-                        life[ti] = 50 + Math.random()*50;
-                        if (o2Enabled) oxygen[ti] = 0;
-                    }
-                }
-            }
-        }
     }
 }
 
